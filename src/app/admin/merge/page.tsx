@@ -111,7 +111,7 @@ function Compare({ first, second }: { first: Project; second: Project }) {
                 </p>
               </div>
             </div>
-            <p className="grow break-words">{keep.description}</p>
+            <p className="grow break-words">{keep.description || "No plot description."}</p>
             <ConfirmButton
               label="Keep this one"
               title={`Keep “${keep.title}” and remove the other?`}

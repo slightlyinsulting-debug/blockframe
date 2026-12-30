@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { blockVisitor, removeVisitor } from "@/actions/admin";
 import { ConfirmButton } from "@/components/confirm-button";
+import { LocalDate } from "@/components/local-date";
 import { Pagination, withParams } from "@/components/nav-tabs";
 import { getViewer, listVisitors, parsePage } from "@/lib/data";
-import { formatDate, plural } from "@/lib/format";
+import { plural } from "@/lib/format";
 import type { Visitor } from "@/lib/types";
 
 export default async function AdminVisitorsPage({ searchParams }: PageProps<"/admin/users">) {
@@ -27,7 +28,7 @@ export default async function AdminVisitorsPage({ searchParams }: PageProps<"/ad
                 {visitor.blocked && <span className="ml-2 bg-danger px-1.5 text-sm text-stage">Blocked</span>}
               </p>
               <p className="text-sm text-muted">
-                First seen {formatDate(visitor.first_seen)}. {plural(visitor.project_count, "submission")},{" "}
+                First seen <LocalDate value={visitor.first_seen} />. {plural(visitor.project_count, "submission")},{" "}
                 {plural(visitor.rating_count, "rating")}.
                 {visitor.same_network > 0 && ` Shares a connection with ${plural(visitor.same_network, "other visitor")}.`}
               </p>

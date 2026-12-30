@@ -10,9 +10,10 @@ Blockframe is a film discovery and rating site for Minecraft machinima. The owne
 - **Functions in SQL** need `set search_path = ''`, and `revoke execute ... from public, anon, authenticated` before granting to the roles that need them. Admin functions start with `perform private.require_admin();`.
 - **Visitors have no accounts.** Submitting or rating gives the browser an anonymous Supabase user through `asVisitor()` in `src/lib/visitor.ts`. Don't add sign-up, public profiles or anything that needs a visitor's email. The administrator is the only person who logs in.
 - **`createAdminClient()` skips all permissions.** Only use it for storing posters and deleting visitors, after checking who is asking.
+- **Every rating has a name**, typed by the visitor, and may have a review. Names aren't verified, so only the administrator's ratings get the "Admin" label. Show ratings through `project_ratings()`, never by opening up the `ratings` table, because that would reveal which ratings came from the same person.
 - **Never expose `SUPABASE_SECRET_KEY`.** Don't give it a `NEXT_PUBLIC_` name, log it or import `src/lib/supabase/admin.ts` in a client component.
 - **Never add sample projects or fake ratings.**
-- **Out of scope unless the owner asks:** followers, written reviews, comments, messaging, groups, activity feeds, subscriptions and payments.
+- **Out of scope unless the owner asks:** followers, comments or replies to reviews, messaging, groups, activity feeds, subscriptions and payments.
 
 ## Conventions
 

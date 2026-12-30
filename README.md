@@ -49,5 +49,6 @@ The important rules live in the database, so they hold even if someone skips the
 | No duplicate links, or the same title in the same year | Unique indexes on `projects` |
 | Submission limits: 5 an hour per browser, 10 an hour and 20 a day per internet connection (admins have no limit) | `private.check_submission_rate()` |
 | Rating limit: 60 changes in 5 minutes | `private.before_rating_write()` |
+| Every rating has a name, and reviews are at most 2,000 characters | Checks on `ratings` and `private.before_rating_write()` |
 | Blocked visitors stay out, even with new cookies | `private.can_write()` |
 | Posters are real images | The server opens, crops and re-saves each one. Nobody else can upload. |

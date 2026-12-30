@@ -20,6 +20,22 @@ export type Project = ProjectCard & {
 
 export type Page<T> = { items: T[]; total: number };
 
+/** A rating as the public sees it, with or without a written review. */
+export type Rating = {
+  id: string;
+  name: string;
+  score: number;
+  review: string | null;
+  rated_at: string;
+  is_mine: boolean;
+  by_admin: boolean;
+  total: number;
+};
+
+export type MyRating = Pick<Rating, "score" | "name" | "review">;
+
+export type AdminRating = Omit<Rating, "is_mine"> & { project_title: string; project_slug: string };
+
 export type Visitor = {
   id: string;
   name: string;

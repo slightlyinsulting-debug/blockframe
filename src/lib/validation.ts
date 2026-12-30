@@ -3,9 +3,11 @@
 
 export const LIMITS = {
   title: 120,
-  descriptionMin: 20,
+  descriptionMin: 10,
   description: 600,
   url: 500,
+  name: 30,
+  review: 2000,
   posterBytes: 4 * 1024 * 1024,
   posterMinWidth: 300,
   posterMinHeight: 450,
@@ -66,8 +68,8 @@ export function validateProject(form: FormData): {
   else if (title.length > LIMITS.title) errors.title = `Keep the title under ${LIMITS.title} characters.`;
 
   const description = text("description").replace(/\r\n/g, "\n");
-  if (description.length < LIMITS.descriptionMin) {
-    errors.description = `Write at least ${LIMITS.descriptionMin} characters about the plot.`;
+  if (description && description.length < LIMITS.descriptionMin) {
+    errors.description = `Write at least ${LIMITS.descriptionMin} characters, or leave it empty.`;
   } else if (description.length > LIMITS.description) {
     errors.description = `Keep the description under ${LIMITS.description} characters.`;
   }
@@ -83,6 +85,15 @@ export function validateProject(form: FormData): {
   if (!url) errors.url = "Enter the full link to the project, such as https://www.youtube.com/watch?v=…";
 
   return { values: { title, description, release_date, url: url ?? "" }, errors };
+}
+
+/** Returns a problem with a rating's name or review, or nothing if both are fine. */
+export function checkRating(name: string, review: string): { name?: string; review?: string } {
+  const errors: { name?: string; review?: string } = {};
+  if (!/[\p{L}\p{N}]/u.test(name)) errors.name = "Add your name.";
+  else if (name.trim().length > LIMITS.name) errors.name = `Keep your name under ${LIMITS.name} characters.`;
+  if (review.trim().length > LIMITS.review) errors.review = `Keep your review under ${LIMITS.review} characters.`;
+  return errors;
 }
 
 /** Only allows redirects to pages on this site. */

@@ -155,7 +155,7 @@ export function ProjectForm({ project, latestRelease }: { project?: Project; lat
         </Field>
         <Field
           id="description"
-          label="Plot description"
+          label="Plot description (optional)"
           error={errors.description}
           hint={`${length} of ${LIMITS.description} characters`}
         >

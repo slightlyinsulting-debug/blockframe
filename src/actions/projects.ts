@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getProjectById, getViewer } from "@/lib/data";
 import { deletePosters, PosterError, savePoster } from "@/lib/posters";
 import { createClient } from "@/lib/supabase/server";
-import { isUuid, validateProject, type ProjectField } from "@/lib/validation";
+import { checkRating, isUuid, validateProject, type ProjectField } from "@/lib/validation";
 
 export type SaveResult = {
   /** The browser has no visitor ID yet, or its old one was removed. */
@@ -84,26 +84,52 @@ export async function saveProject(form: FormData): Promise<SaveResult> {
   redirect(`/project/${data.slug}`);
 }
 
-export type RateResult =
-  | { ok: true; average: number | null; count: number; needsVisitor?: undefined }
-  | { ok: false; error: string; needsVisitor?: boolean };
+export type RateResult = { error?: string; needsVisitor?: boolean };
 
-/** Saves a score from 1 (half a star) to 10 (five stars). Null removes it. */
-export async function rateProject(projectId: string, score: number | null): Promise<RateResult> {
-  const valid = score === null || (Number.isInteger(score) && score >= 1 && score <= 10);
-  if (!isUuid(projectId) || !valid) return { ok: false, error: "That rating isn't valid." };
-  if (!(await getViewer())) return { ok: false, needsVisitor: true, error: "Your rating wasn't saved. Try again." };
+/** Saves a rating from 1 (half a star) to 10 (five stars), with a name and perhaps a review. */
+export async function rateProject(
+  projectId: string,
+  rating: { score: number; name: string; review: string },
+): Promise<RateResult> {
+  const { score } = rating;
+  const name = String(rating.name).trim();
+  const review = String(rating.review).trim();
+  if (!isUuid(projectId) || !Number.isInteger(score) || score < 1 || score > 10) {
+    return { error: "Choose a rating from half a star to five stars." };
+  }
+  const problems = checkRating(name, review);
+  if (problems.name || problems.review) return { error: problems.name ?? problems.review };
+  if (!(await getViewer())) return { needsVisitor: true };
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .rpc("rate_project", { p_project_id: projectId, p_score: score })
-    .maybeSingle<{ average_rating: number | null; rating_count: number }>();
-  if (error || !data) {
-    if (error && error.code !== "P0001") console.error("Could not save rating:", error);
-    return {
-      ok: false,
-      error: error?.code === "P0001" ? error.message : "Your rating wasn't saved. Try again.",
-    };
+  const { error } = await supabase.rpc("rate_project", {
+    p_project_id: projectId,
+    p_score: score,
+    p_name: name,
+    p_review: review || null,
+  });
+  return finishRating(error, "Your rating wasn't saved. Try again in a moment.");
+}
+
+export async function removeMyRating(projectId: string): Promise<RateResult> {
+  const viewer = await getViewer();
+  if (!isUuid(projectId) || !viewer) return { error: "That rating doesn't exist." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("ratings")
+    .delete()
+    .eq("project_id", projectId)
+    .eq("user_id", viewer.id);
+  return finishRating(error, "Your rating wasn't removed. Try again in a moment.");
+}
+
+function finishRating(error: Failure | null, message: string): RateResult {
+  if (error?.code === "P0001") return { error: error.message };
+  if (error) {
+    console.error("Could not change rating:", error);
+    return { error: message };
   }
-  return { ok: true, average: data.average_rating, count: data.rating_count };
+  // Also sends the page back with the new average and list of reviews.
+  revalidatePath("/", "layout");
+  return {};
 }

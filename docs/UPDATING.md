@@ -69,6 +69,7 @@ Supabase's free plan has no automatic backups. Its paid plans do. On the free pl
 Anyone can post, so check the admin dashboard now and then.
 
 - **Remove a project:** tick **Also block whoever submitted it** if it was spam.
+- **Remove a rating or review:** choose **Remove** under it on the project's page, or find it under **Reviews** in the dashboard.
 - **Remove everything from one person:** open **Visitors** and choose **Block and remove everything**.
 - A block covers the visitor's browser for good and their internet connection for 30 days. Someone determined can still come back from another connection.
 

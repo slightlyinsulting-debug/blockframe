@@ -2,9 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { RemoveProject } from "@/components/remove-project";
+import { ReviewList } from "@/components/review-list";
+import { Pagination, withParams } from "@/components/nav-tabs";
 import { Poster, posterUrl } from "@/components/poster";
 import { RatingPanel } from "@/components/rating-panel";
-import { getMyScore, getProject, getRedirectSlug, getViewer } from "@/lib/data";
+import {
+  getLastName,
+  getMyRating,
+  getProject,
+  getRedirectSlug,
+  getViewer,
+  listRatings,
+  parsePage,
+  RATINGS_PAGE_SIZE,
+} from "@/lib/data";
 import { formatDate, linkHost, releaseYear } from "@/lib/format";
 
 type Props = PageProps<"/project/[slug]">;
@@ -13,7 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = await getProject((await params).slug);
   if (!project) return { title: "Project not found" };
   const title = `${project.title} (${releaseYear(project.release_date)})`;
-  const description = project.description.replace(/\s+/g, " ").slice(0, 200);
+  const description =
+    project.description.replace(/\s+/g, " ").slice(0, 200) || `Watch, rate and review ${project.title} on Blockframe.`;
   return {
     title,
     description,
@@ -22,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProjectPage({ params }: Props) {
+export default async function ProjectPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const project = await getProject(slug);
   if (!project) {
@@ -32,7 +44,12 @@ export default async function ProjectPage({ params }: Props) {
   }
 
   const viewer = await getViewer();
-  const myScore = viewer ? await getMyScore(project.id, viewer.id) : null;
+  const page = parsePage((await searchParams).page);
+  const [mine, lastName, ratings] = await Promise.all([
+    viewer ? getMyRating(project.id, viewer.id) : null,
+    viewer ? getLastName(viewer.id) : "",
+    listRatings(project.id, page),
+  ]);
   const isAdmin = viewer?.role === "admin";
   const canEdit = isAdmin || (viewer !== null && !viewer.suspended && viewer.id === project.submitted_by);
 
@@ -62,7 +79,9 @@ export default async function ProjectPage({ params }: Props) {
           <p className="mt-4 text-xl">
             <span className="font-semibold">{releaseYear(project.release_date)}</span>
           </p>
-          <p className="mt-6 max-w-[62ch] text-lg break-words whitespace-pre-line">{project.description}</p>
+          {project.description && (
+            <p className="mt-6 max-w-[62ch] text-lg break-words whitespace-pre-line">{project.description}</p>
+          )}
 
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a
@@ -88,7 +107,8 @@ export default async function ProjectPage({ params }: Props) {
               projectId={project.id}
               average={project.average_rating}
               count={project.rating_count}
-              myScore={myScore}
+              mine={mine}
+              lastName={lastName}
             />
           </div>
 
@@ -106,6 +126,23 @@ export default async function ProjectPage({ params }: Props) {
                 </>
               )}
             </div>
+          )}
+
+          {ratings.items.length > 0 && (
+            <section aria-labelledby="reviews" className="mt-10">
+              <h2 id="reviews" className="billing mb-4 scroll-mt-6 text-3xl">
+                Ratings and reviews
+              </h2>
+              <ReviewList ratings={ratings.items} canRemove={isAdmin} />
+              <Pagination
+                page={page}
+                total={ratings.total}
+                size={RATINGS_PAGE_SIZE}
+                href={(next) =>
+                  `${withParams(`/project/${project.slug}`, { page: next > 1 ? next : undefined })}#reviews`
+                }
+              />
+            </section>
           )}
         </div>
       </div>

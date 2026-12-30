@@ -58,6 +58,18 @@ export async function removeProject(id: string, form: FormData): Promise<ActionR
   return done();
 }
 
+/** Removes one rating and its review and, if the box is ticked, blocks whoever wrote it. */
+export async function removeRating(id: string, form: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  if (!isUuid(id)) return { error: "That rating doesn't exist." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_remove_rating", {
+    p_rating_id: id,
+    p_block: form.get("block") === "on",
+  });
+  return error ? failed("The rating couldn't be removed.", error) : done();
+}
+
 export async function mergeProjects(keepId: string, duplicateId: string): Promise<ActionResult> {
   await requireAdmin();
   if (!isUuid(keepId) || !isUuid(duplicateId)) return { error: "Choose two projects to merge." };

@@ -15,7 +15,7 @@ Buttons on these sites get renamed from time to time. If one doesn't match, look
 3. Wait for the project to finish starting.
 4. Open **SQL Editor** and start a new query.
 5. Open `supabase/migrations/20261229000000_blockframe.sql` from this project, copy everything in it, paste it into the editor and choose **Run**.
-6. Do the same with `supabase/migrations/20261230000000_open_to_everyone.sql`.
+6. Do the same with the other files in `supabase/migrations`, in the order of the numbers in their names.
 
 You should see a success message each time. Run each file once, in that order. If one fails, it changes nothing, so you can fix the cause and run it again.
 
@@ -101,7 +101,7 @@ Admins can edit, merge and remove any project, and block visitors. This SQL is t
 ## 8. Check that it works
 
 - [ ] In a private browser window, submit a test project without logging in, then edit it
-- [ ] Rate it, change the rating and remove it
+- [ ] Rate it, write a review, change it and remove it
 - [ ] Log in as the admin and remove the test project
 - [ ] Look at the site on your phone
 

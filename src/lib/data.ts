@@ -2,7 +2,17 @@ import "server-only";
 import { cache } from "react";
 import { isConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
-import type { DuplicatePair, Page, Project, ProjectCard, Viewer, Visitor } from "@/lib/types";
+import type {
+  AdminRating,
+  DuplicatePair,
+  MyRating,
+  Page,
+  Project,
+  ProjectCard,
+  Rating,
+  Viewer,
+  Visitor,
+} from "@/lib/types";
 import { searchKey } from "@/lib/validation";
 
 export const PAGE_SIZE = 24;
@@ -108,16 +118,45 @@ export async function getRedirectSlug(slug: string): Promise<string | null> {
   return data?.projects.slug ?? null;
 }
 
-export async function getMyScore(projectId: string, userId: string): Promise<number | null> {
+export async function getMyRating(projectId: string, userId: string): Promise<MyRating | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("ratings")
-    .select("score")
+    .select("score, name, review")
     .eq("project_id", projectId)
     .eq("user_id", userId)
     .maybeSingle();
   check(error);
-  return data?.score ?? null;
+  return data;
+}
+
+/** The name this visitor used last, so they don't have to type it every time. */
+export async function getLastName(userId: string): Promise<string> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("ratings")
+    .select("name")
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  check(error);
+  return data?.name ?? "";
+}
+
+export const RATINGS_PAGE_SIZE = 20;
+
+/** Everyone's ratings for a project, with written reviews first. */
+export async function listRatings(projectId: string, page: number): Promise<Page<Rating>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("project_ratings", {
+    p_project_id: projectId,
+    p_limit: RATINGS_PAGE_SIZE,
+    p_offset: (page - 1) * RATINGS_PAGE_SIZE,
+  });
+  check(error);
+  const items = (data ?? []) as Rating[];
+  return { items, total: items[0]?.total ?? 0 };
 }
 
 export type RatedProject = ProjectCard & { score: number };
@@ -155,7 +194,7 @@ export async function listSubmissions(userId: string): Promise<ProjectCard[]> {
   return (data ?? []) as ProjectCard[];
 }
 
-// The database refuses these two for anyone who isn't an administrator.
+// The database refuses these for anyone who isn't an administrator.
 
 export async function listVisitors(page: number): Promise<Page<Visitor>> {
   const supabase = await createClient();
@@ -165,6 +204,17 @@ export async function listVisitors(page: number): Promise<Page<Visitor>> {
   });
   check(error);
   const items = (data ?? []) as Visitor[];
+  return { items, total: items[0]?.total ?? 0 };
+}
+
+export async function listLatestRatings(page: number): Promise<Page<AdminRating>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_list_ratings", {
+    p_limit: 50,
+    p_offset: (page - 1) * 50,
+  });
+  check(error);
+  const items = (data ?? []) as AdminRating[];
   return { items, total: items[0]?.total ?? 0 };
 }
 
