@@ -2,7 +2,7 @@
 
 ## Will an update delete my data?
 
-No. The website's code and its data live in different places. Projects, ratings, accounts and posters are in Supabase. Updating the site only replaces the code on Vercel.
+No. The website's code and its data live in different places. Projects, ratings and posters are in Supabase. Updating the site only replaces the code on Vercel.
 
 The one thing that can affect data is a **database change**, meaning SQL that you run in Supabase. See below before you run any.
 
@@ -17,7 +17,7 @@ Tools such as Claude Code, Cursor or GitHub Copilot can open the whole project a
 
 3. Ask it to run `npm run typecheck`, `npm run lint` and `npm run build`, and to fix any errors.
 4. Run `npm run dev` and try the change at `http://localhost:3000`.
-5. In GitHub Desktop, write a short summary, choose **Commit**, then **Push**.
+5. In GitHub Desktop, write a short summary, choose **Commit**, then **Push**. If you upload files in your browser instead, remember that uploading doesn't remove old files, so delete those on GitHub yourself.
 6. Vercel puts the new version online by itself, usually within a couple of minutes.
 
 Never paste your secret key into an AI chat. The assistant doesn't need it.
@@ -50,7 +50,7 @@ Supabase's free plan has no automatic backups. Its paid plans do. On the free pl
 
 1. In Supabase, open **Table Editor** and choose `projects`.
 2. Export it as a CSV file.
-3. Repeat for `ratings` and `profiles`.
+3. Repeat for `ratings`.
 4. For posters, open **Storage > posters** and download the folders.
 
 ## Simple changes you can make yourself
@@ -63,6 +63,16 @@ Supabase's free plan has no automatic backups. Its paid plans do. On the free pl
 | Logo | `src/components/logo.tsx` and `src/app/icon.svg` |
 | Projects per page | `PAGE_SIZE` in `src/lib/data.ts` |
 | Submission limits | `private.check_submission_rate()` in the database (needs a new migration) |
+
+## Deal with spam
+
+Anyone can post, so check the admin dashboard now and then.
+
+- **Remove a project:** tick **Also block whoever submitted it** if it was spam.
+- **Remove everything from one person:** open **Visitors** and choose **Block and remove everything**.
+- A block covers the visitor's browser for good and their internet connection for 30 days. Someone determined can still come back from another connection.
+
+If spam becomes a real problem, ask your assistant to add **Cloudflare Turnstile**, a free check that visitors are human. Supabase supports it for anonymous sign-ins.
 
 ## Keep it secure
 

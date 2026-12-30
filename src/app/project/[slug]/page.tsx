@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { removeProject } from "@/actions/admin";
-import { ConfirmButton } from "@/components/confirm-button";
+import { RemoveProject } from "@/components/remove-project";
 import { Poster, posterUrl } from "@/components/poster";
 import { RatingPanel } from "@/components/rating-panel";
 import { getMyScore, getProject, getRedirectSlug, getViewer } from "@/lib/data";
-import { formatDate, linkHost, plural, releaseYear } from "@/lib/format";
+import { formatDate, linkHost, releaseYear } from "@/lib/format";
 
 type Props = PageProps<"/project/[slug]">;
 
@@ -90,7 +89,6 @@ export default async function ProjectPage({ params }: Props) {
               average={project.average_rating}
               count={project.rating_count}
               myScore={myScore}
-              loginHref={viewer ? undefined : `/login?next=/project/${project.slug}`}
             />
           </div>
 
@@ -104,17 +102,7 @@ export default async function ProjectPage({ params }: Props) {
                   <Link href={`/admin/merge?a=${project.id}`} className="link flex min-h-11 items-center">
                     Merge duplicate
                   </Link>
-                  <ConfirmButton
-                    label="Remove project"
-                    title={`Remove “${project.title}”?`}
-                    confirmLabel="Remove project"
-                    danger
-                    action={removeProject.bind(null, project.id)}
-                  >
-                    <p>
-                      This deletes the page and its {plural(project.rating_count, "rating")}. It can&apos;t be undone.
-                    </p>
-                  </ConfirmButton>
+                  <RemoveProject project={project} label="Remove project" />
                 </>
               )}
             </div>

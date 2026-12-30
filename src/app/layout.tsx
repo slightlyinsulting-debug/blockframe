@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { SetupNotice } from "@/components/setup-notice";
 import { SiteHeader } from "@/components/site-header";
 import { getViewer } from "@/lib/data";
@@ -32,6 +33,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <p className="max-w-xl">
             Blockframe is made by fans. It isn&apos;t an official Minecraft product, and it isn&apos;t approved by or
             associated with Mojang or Microsoft.
+          </p>
+          <p className="mt-3">
+            <Link href="/login" className="link">
+              Admin
+            </Link>
           </p>
         </footer>
       </body>

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { removeProject } from "@/actions/admin";
 import { AdminSearch } from "@/components/admin-search";
-import { ConfirmButton } from "@/components/confirm-button";
 import { Pagination, withParams } from "@/components/nav-tabs";
 import { Poster } from "@/components/poster";
+import { RemoveProject } from "@/components/remove-project";
 import { getViewer, listProjects, PAGE_SIZE, parsePage } from "@/lib/data";
 import { plural, releaseYear } from "@/lib/format";
 
@@ -40,15 +39,7 @@ export default async function AdminProjectsPage({ searchParams }: PageProps<"/ad
               <Link href={`/admin/merge?a=${project.id}`} className="link flex min-h-11 items-center">
                 Merge<span className="sr-only"> {project.title}</span>
               </Link>
-              <ConfirmButton
-                label="Remove"
-                title={`Remove “${project.title}”?`}
-                confirmLabel="Remove project"
-                danger
-                action={removeProject.bind(null, project.id)}
-              >
-                <p>This deletes the page and its {plural(project.rating_count, "rating")}. It can&apos;t be undone.</p>
-              </ConfirmButton>
+              <RemoveProject project={project} label="Remove" />
             </div>
           </li>
         ))}

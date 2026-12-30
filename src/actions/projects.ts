@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { isUuid, validateProject, type ProjectField } from "@/lib/validation";
 
 export type SaveResult = {
+  /** The browser has no visitor ID yet, or its old one was removed. */
+  needsVisitor?: boolean;
   error?: string;
   errors?: Partial<Record<ProjectField, string>>;
   /** The page of the project that already exists, if this one is a duplicate. */
@@ -30,13 +32,15 @@ function explain(error: Failure): SaveResult {
 /** Submits a new project, or saves changes if the form includes an id. */
 export async function saveProject(form: FormData): Promise<SaveResult> {
   const viewer = await getViewer();
-  if (!viewer) return { error: "Your session ended. Log in again to continue." };
+  if (!viewer) return { needsVisitor: true };
+  // People never see this field, so only a simple bot would fill it in.
+  if (form.get("nickname")) return { error: "The project couldn't be saved." };
 
   const id = form.get("id");
   const existing = isUuid(id) ? await getProjectById(id) : null;
   if (id && !existing) return { error: "This project no longer exists." };
   if (existing && existing.submitted_by !== viewer.id && viewer.role !== "admin") {
-    return { error: "You can only edit projects you submitted." };
+    return { error: "You can only edit projects you submitted from this browser." };
   }
 
   const { values, errors } = validateProject(form);
@@ -72,7 +76,7 @@ export async function saveProject(form: FormData): Promise<SaveResult> {
 
   if (error || !data) {
     if (newPoster) await deletePosters([newPoster]);
-    return error ? explain(error) : { error: "You can only edit projects you submitted." };
+    return error ? explain(error) : { error: "You can only edit projects you submitted from this browser." };
   }
   if (existing && newPoster) await deletePosters([existing.poster_path]);
 
@@ -81,14 +85,14 @@ export async function saveProject(form: FormData): Promise<SaveResult> {
 }
 
 export type RateResult =
-  | { ok: true; average: number | null; count: number }
-  | { ok: false; error: string };
+  | { ok: true; average: number | null; count: number; needsVisitor?: undefined }
+  | { ok: false; error: string; needsVisitor?: boolean };
 
 /** Saves a score from 1 (half a star) to 10 (five stars). Null removes it. */
 export async function rateProject(projectId: string, score: number | null): Promise<RateResult> {
   const valid = score === null || (Number.isInteger(score) && score >= 1 && score <= 10);
   if (!isUuid(projectId) || !valid) return { ok: false, error: "That rating isn't valid." };
-  if (!(await getViewer())) return { ok: false, error: "Your session ended. Log in again to rate." };
+  if (!(await getViewer())) return { ok: false, needsVisitor: true, error: "Your rating wasn't saved. Try again." };
 
   const supabase = await createClient();
   const { data, error } = await supabase

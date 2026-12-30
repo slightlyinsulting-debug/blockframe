@@ -28,13 +28,33 @@ const done = (): ActionResult => {
   return {};
 };
 
-export async function removeProject(id: string): Promise<ActionResult> {
+async function setBlocked(id: string, blocked: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_blocked", { p_user_id: id, p_blocked: blocked });
+  return error;
+}
+
+/** Removes a project and, if the box is ticked, blocks whoever submitted it. */
+export async function removeProject(id: string, form: FormData): Promise<ActionResult> {
   await requireAdmin();
   if (!isUuid(id)) return { error: "That project doesn't exist." };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("projects").delete().eq("id", id).select("poster_path");
+  const { data, error } = await supabase
+    .from("projects")
+    .delete()
+    .eq("id", id)
+    .select("poster_path, submitted_by");
   if (error) return failed("The project couldn't be removed.", error);
   await deletePosters(data.map((row) => row.poster_path));
+
+  const submitter = data[0]?.submitted_by;
+  if (form.get("block") === "on" && submitter) {
+    const blockError = await setBlocked(submitter, true);
+    if (blockError) {
+      revalidatePath("/", "layout");
+      return failed("The project was removed, but the visitor couldn't be blocked.", blockError);
+    }
+  }
   return done();
 }
 
@@ -53,37 +73,31 @@ export async function mergeProjects(keepId: string, duplicateId: string): Promis
   redirect(data ? `/project/${data.slug}` : "/admin");
 }
 
-export async function updateUser(
-  id: string,
-  change: { role?: "member" | "admin"; suspended?: boolean },
-): Promise<ActionResult> {
+export async function blockVisitor(id: string, blocked: boolean): Promise<ActionResult> {
   await requireAdmin();
-  if (!isUuid(id)) return { error: "That account doesn't exist." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_update_user", {
-    p_user_id: id,
-    p_role: change.role ?? null,
-    p_suspended: change.suspended ?? null,
-  });
-  return error ? failed("The account couldn't be changed.", error) : done();
+  if (!isUuid(id)) return { error: "That visitor doesn't exist." };
+  const error = await setBlocked(id, blocked);
+  return error ? failed("The visitor couldn't be changed.", error) : done();
 }
 
-/** Deletes an account and its ratings. Its projects stay unless the box is ticked. */
-export async function deleteUser(id: string, form: FormData): Promise<ActionResult> {
-  const viewer = await requireAdmin();
-  if (!isUuid(id)) return { error: "That account doesn't exist." };
-  if (id === viewer.id) return { error: "You can't delete your own account here." };
+/** Blocks a visitor and removes everything they submitted and rated. */
+export async function removeVisitor(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  if (!isUuid(id)) return { error: "That visitor doesn't exist." };
+  // Blocking comes first, so they can't add more while this runs.
+  const blockError = await setBlocked(id, true);
+  if (blockError) return failed("The visitor couldn't be blocked.", blockError);
 
-  if (form.get("projects") === "on") {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .delete()
-      .eq("submitted_by", id)
-      .select("poster_path");
-    if (error) return failed("Their projects couldn't be removed.", error);
-    await deletePosters(data.map((row) => row.poster_path));
-  }
-  const { error } = await createAdminClient().auth.admin.deleteUser(id);
-  return error ? failed("The account couldn't be deleted.", error) : done();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .delete()
+    .eq("submitted_by", id)
+    .select("poster_path");
+  if (error) return failed("Their projects couldn't be removed.", error);
+  await deletePosters(data.map((row) => row.poster_path));
+
+  // Their ratings go with the visitor record. The block on their network stays.
+  const { error: deleteError } = await createAdminClient().auth.admin.deleteUser(id);
+  return deleteError ? failed("Their ratings couldn't be removed.", deleteError) : done();
 }

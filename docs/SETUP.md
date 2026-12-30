@@ -2,7 +2,7 @@
 
 You'll set up three free accounts and connect them:
 
-- **Supabase** stores projects, ratings, accounts and posters.
+- **Supabase** stores projects, ratings and posters.
 - **GitHub** stores the code.
 - **Vercel** runs the website and updates it whenever the code on GitHub changes.
 
@@ -15,41 +15,19 @@ Buttons on these sites get renamed from time to time. If one doesn't match, look
 3. Wait for the project to finish starting.
 4. Open **SQL Editor** and start a new query.
 5. Open `supabase/migrations/20261229000000_blockframe.sql` from this project, copy everything in it, paste it into the editor and choose **Run**.
+6. Do the same with `supabase/migrations/20261230000000_open_to_everyone.sql`.
 
-You should see a success message. Only run this file once. If it fails, nothing is changed, so you can fix the cause and run it again.
+You should see a success message each time. Run each file once, in that order. If one fails, it changes nothing, so you can fix the cause and run it again.
 
-## 2. Set up logins
+## 2. Let visitors take part without an account
 
-In Supabase, open **Authentication**.
+Nobody needs to sign up. The first time someone submits or rates, Supabase gives their browser an anonymous visitor ID.
 
-1. Under **Sign In / Providers**, open **Email** and set the minimum password length to **8**. Leave **Confirm email** on, because it's your main protection against fake accounts.
-2. You'll come back to **URL Configuration** in step 5, once you know your website's address.
+1. In Supabase, open **Authentication > Sign In / Providers**.
+2. Turn on **Allow anonymous sign-ins** and save.
+3. Leave **Allow new users to sign up** on as well, because anonymous visitors count as new users.
 
-### Email needs its own service before you launch
-
-Supabase's built-in email is only for testing. It sends about 2 messages an hour, and only to members of your Supabase team. **Nobody else can sign up until you connect an email service.**
-
-1. Create an account with an email service that supports SMTP, such as [Resend](https://resend.com) or [Brevo](https://www.brevo.com). Most ask you to verify a domain you own, so you may want to buy your domain first (step 7).
-2. In Supabase, open the **SMTP settings** under **Authentication** and turn on custom SMTP.
-3. Enter the host, port, username and password from your email service, and a sender address such as `no-reply@yourdomain.com`.
-
-This raises the limit to 30 emails an hour. You can increase it under **Authentication > Rate Limits**.
-
-### Make email links work on any device
-
-By default, a confirmation link only logs people in if they open it in the browser they signed up with. To make it work anywhere, open **Authentication > Email Templates** and change the link in two templates.
-
-**Confirm sign up**: replace `{{ .ConfirmationURL }}` with:
-
-```
-{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email
-```
-
-**Reset password**: replace `{{ .ConfirmationURL }}` with:
-
-```
-{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery
-```
+You don't need an email service.
 
 ## 3. Copy your keys
 
@@ -89,24 +67,28 @@ The included `.gitignore` file stops GitHub Desktop from uploading your private 
 1. Log in at [vercel.com](https://vercel.com), choose **Add New > Project** and import the `blockframe` repository. Vercel recognizes Next.js by itself.
 2. Before you deploy, open **Environment Variables** and add the three from step 3.
 3. Choose **Deploy**. After a minute or two you'll get an address such as `blockframe.vercel.app`.
-4. Go back to Supabase, open **Authentication > URL Configuration** and set:
+4. Go back to Supabase, open **Authentication > URL Configuration** and set the following. It makes your password reset link work:
    - **Site URL**: `https://blockframe.vercel.app` (use your own address)
    - **Redirect URLs**: `https://blockframe.vercel.app/**`
 
 If you change an environment variable later, redeploy from Vercel's **Deployments** page so it takes effect.
 
-## 6. Make yourself an administrator
+## 6. Create your administrator account
 
-1. Sign up on your new website and confirm your email.
-2. In Supabase, open **SQL Editor** and run this with your own username:
+You're the only person who logs in.
+
+1. In Supabase, open **Authentication > Users** and choose **Add user > Create new user**.
+2. Enter your email and a strong password, keep **Auto confirm user** ticked and create it.
+3. Open **SQL Editor** and run this with your own email:
 
    ```sql
-   update public.profiles set role = 'admin' where username = 'your_username';
+   update public.profiles set role = 'admin'
+   where id = (select id from auth.users where email = 'you@example.com');
    ```
 
-3. Reload the website. **Admin dashboard** now appears in your account menu.
+4. On your website, choose **Admin** at the bottom of any page and log in.
 
-After that, you can make other people admins from the dashboard. Only do that for people you trust completely, because admins can remove projects and accounts.
+Admins can edit, merge and remove any project, and block visitors. This SQL is the only way to add another one.
 
 ## 7. Connect a custom domain
 
@@ -118,12 +100,9 @@ After that, you can make other people admins from the dashboard. Only do that fo
 
 ## 8. Check that it works
 
-- [ ] Sign up with an email address that isn't on your Supabase team
-- [ ] Log out and back in
-- [ ] Reset your password
-- [ ] Submit a project, then edit it
+- [ ] In a private browser window, submit a test project without logging in, then edit it
 - [ ] Rate it, change the rating and remove it
-- [ ] Open the admin dashboard
+- [ ] Log in as the admin and remove the test project
 - [ ] Look at the site on your phone
 
 ## Limits of the free plans
@@ -142,7 +121,6 @@ These were correct in December 2026. Check [Supabase pricing](https://supabase.c
 | Vercel's "This page doesn't exist" (404 NOT_FOUND) on the home page | `package.json` isn't on the first page of your GitHub repository. See step 4. |
 | "Finish setting up Blockframe" | It tells you whether the keys or the database step is missing. |
 | "This page didn't load" | Check in Supabase that the project isn't paused. |
-| No confirmation email | Set up an email service (step 2) and check the spam folder. |
-| "This site can't send email to that address yet" | You're still on Supabase's built-in email. See step 2. |
-| Email links open the wrong site | Check **URL Configuration** (step 5). |
+| "Submitting and rating aren't switched on yet" | Turn on anonymous sign-ins (step 2). |
+| The password reset link opens the wrong site | Check **URL Configuration** (step 5). |
 | "The poster couldn't be uploaded" | Check that `SUPABASE_SECRET_KEY` is set in Vercel, then redeploy. |

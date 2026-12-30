@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
-import { rateProject } from "@/actions/projects";
+import { rateProject, type RateResult } from "@/actions/projects";
 import { plural, starLabel, toStars } from "@/lib/format";
 import { Star, Stars } from "./stars";
 
@@ -11,12 +10,10 @@ type Props = {
   average: number | null;
   count: number;
   myScore: number | null;
-  /** Where to log in, for visitors who aren't. */
-  loginHref?: string;
 };
 
 /** The community average and the interactive stars, kept in step with each other. */
-export function RatingPanel({ projectId, average, count, myScore, loginHref }: Props) {
+export function RatingPanel({ projectId, average, count, myScore }: Props) {
   const [totals, setTotals] = useState({ average, count });
   const [score, setScore] = useState(myScore);
   const [preview, setPreview] = useState<number | null>(null);
@@ -28,6 +25,13 @@ export function RatingPanel({ projectId, average, count, myScore, loginHref }: P
   const wanted = useRef(myScore);
   const saving = useRef(false);
 
+  async function save(attempt: number | null): Promise<RateResult> {
+    // Loaded on demand, because most people read this page without rating.
+    const { asVisitor } = await import("@/lib/visitor");
+    const outcome = await asVisitor(() => rateProject(projectId, attempt));
+    return "problem" in outcome ? { ok: false, error: outcome.problem } : outcome.result;
+  }
+
   async function choose(next: number | null) {
     setScore(next);
     setMessage(undefined);
@@ -36,7 +40,7 @@ export function RatingPanel({ projectId, average, count, myScore, loginHref }: P
     saving.current = true;
     while (wanted.current !== saved.current) {
       const attempt = wanted.current;
-      const result = await rateProject(projectId, attempt).catch(() => ({
+      const result = await save(attempt).catch(() => ({
         ok: false as const,
         error: "Your rating wasn't saved. Check your connection and try again.",
       }));
@@ -71,14 +75,6 @@ export function RatingPanel({ projectId, average, count, myScore, loginHref }: P
         )}
       </section>
 
-      {loginHref ? (
-        <section aria-label="Your rating">
-          <h2 className="font-semibold">Your rating</h2>
-          <Link href={loginHref} className="link mt-3 inline-block">
-            Log in to rate this project
-          </Link>
-        </section>
-      ) : (
         <fieldset>
           <legend className="font-semibold">Your rating</legend>
           <div className="mt-1 flex flex-wrap items-center gap-x-4" onPointerLeave={() => setPreview(null)}>
@@ -119,7 +115,6 @@ export function RatingPanel({ projectId, average, count, myScore, loginHref }: P
             {message?.text ?? (score === null ? "Choose from half a star to five stars." : "")}
           </p>
         </fieldset>
-      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { supabaseUrl } from "@/lib/env";
 
 /**
  * Skips every database permission, so only use it for the jobs that need it
- * (storing posters and deleting accounts), and only after checking who asked.
+ * (storing posters and deleting visitors), and only after checking who asked.
  */
 export function createAdminClient() {
   const secret = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;

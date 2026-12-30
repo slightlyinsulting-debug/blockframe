@@ -11,7 +11,6 @@ export const LIMITS = {
   posterMinHeight: 450,
 } as const;
 
-export const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
 export const PASSWORD_MIN = 8;
 export const POSTER_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const EARLIEST_RELEASE = "2009-05-01";

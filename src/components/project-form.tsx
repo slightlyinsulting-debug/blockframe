@@ -69,8 +69,10 @@ export function ProjectForm({ project, latestRelease }: { project?: Project; lat
       }
       try {
         // Only comes back if something needs fixing. Otherwise it opens the project's page.
-        const next = await saveProject(data);
-        if (next) showErrors(next);
+        const { asVisitor } = await import("@/lib/visitor");
+        const outcome = await asVisitor(() => saveProject(data));
+        if ("problem" in outcome) showErrors({ error: outcome.problem });
+        else if (outcome.result) showErrors(outcome.result);
       } catch (error) {
         // Next.js uses a special error to change pages, which must be passed along.
         if (error && typeof error === "object" && "digest" in error && String(error.digest).startsWith("NEXT_")) throw error;
@@ -182,6 +184,11 @@ export function ProjectForm({ project, latestRelease }: { project?: Project; lat
             {...invalid("url")}
           />
         </Field>
+
+        <div className="hidden" aria-hidden="true">
+          <label htmlFor="nickname">Leave this empty</label>
+          <input id="nickname" name="nickname" tabIndex={-1} autoComplete="off" />
+        </div>
 
         <FormError>
           {result.error && (

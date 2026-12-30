@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { isConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
-import type { AdminUser, DuplicatePair, Page, Project, ProjectCard, Viewer } from "@/lib/types";
+import type { DuplicatePair, Page, Project, ProjectCard, Viewer, Visitor } from "@/lib/types";
 import { searchKey } from "@/lib/validation";
 
 export const PAGE_SIZE = 24;
@@ -37,7 +37,7 @@ function check(error: Failure) {
 // Supabase reports this when someone asks for a page past the end.
 const PAST_THE_END = "PGRST103";
 
-/** The logged-in person, or null. Runs at most once per page load. */
+/** The current visitor or admin, or null for someone who has only browsed. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!isConfigured) return null;
   const supabase = await createClient();
@@ -120,20 +120,6 @@ export async function getMyScore(projectId: string, userId: string): Promise<num
   return data?.score ?? null;
 }
 
-export type Profile = { id: string; username: string; created_at: string };
-
-export const getProfile = cache(async (username: string): Promise<Profile | null> => {
-  const supabase = await createClient();
-  // Underscores mean "any character" in a pattern, so escape them.
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, username, created_at")
-    .ilike("username", username.replace(/[\\%_]/g, "\\$&"))
-    .maybeSingle();
-  check(error);
-  return data as Profile | null;
-});
-
 export type RatedProject = ProjectCard & { score: number };
 
 export async function listRatedProjects(
@@ -171,15 +157,14 @@ export async function listSubmissions(userId: string): Promise<ProjectCard[]> {
 
 // The database refuses these two for anyone who isn't an administrator.
 
-export async function listUsers(search: string, page: number): Promise<Page<AdminUser>> {
+export async function listVisitors(page: number): Promise<Page<Visitor>> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_list_users", {
-    p_search: search,
+  const { data, error } = await supabase.rpc("admin_list_visitors", {
     p_limit: 50,
     p_offset: (page - 1) * 50,
   });
   check(error);
-  const items = (data ?? []) as AdminUser[];
+  const items = (data ?? []) as Visitor[];
   return { items, total: items[0]?.total ?? 0 };
 }
 

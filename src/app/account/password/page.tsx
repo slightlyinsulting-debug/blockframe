@@ -7,7 +7,7 @@ import { getViewer } from "@/lib/data";
 export const metadata: Metadata = { title: "Choose a new password" };
 
 export default async function PasswordPage() {
-  if (!(await getViewer())) redirect("/login?next=/account/password");
+  if ((await getViewer())?.role !== "admin") redirect("/login?next=/account/password");
   return (
     <FormPage title="Choose a new password">
       <NewPasswordForm />

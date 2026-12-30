@@ -3,7 +3,7 @@ import Link from "next/link";
 import { NavTabs, Pagination, withParams } from "@/components/nav-tabs";
 import { PosterWall } from "@/components/poster-wall";
 import { SetupNotice } from "@/components/setup-notice";
-import { DatabaseError, getViewer, listProjects, PAGE_SIZE, parsePage, parseSort, SORTS, type Sort } from "@/lib/data";
+import { DatabaseError, listProjects, PAGE_SIZE, parsePage, parseSort, SORTS, type Sort } from "@/lib/data";
 import { plural } from "@/lib/format";
 
 const readQuery = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 120) : "");
@@ -28,7 +28,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     throw error;
   }
 
-  const viewer = await getViewer();
   const isFrontPage = !query && page === 1;
   const link = (next: { sort?: Sort; page?: number }) => {
     const nextSort = next.sort ?? sort;
@@ -41,12 +40,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="page">
-      {isFrontPage && !viewer ? (
+      {isFrontPage ? (
         <div className="pt-8 pb-12 md:pt-14 md:pb-16">
           <h1 className="billing text-[clamp(3.5rem,11.5vw,9.5rem)]">Discover. Watch. Rate.</h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
             Blockframe is a home for Minecraft machinima. Find something to watch, rate what you&apos;ve seen, and add
-            the projects that are missing.
+            the projects that are missing. No account needed.
           </p>
         </div>
       ) : (
@@ -72,13 +71,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           <Pagination page={page} total={projects.total} size={PAGE_SIZE} href={(next) => link({ page: next })} />
         </>
       ) : (
-        <Empty query={query} page={page} signedIn={Boolean(viewer)} />
+        <Empty query={query} page={page} />
       )}
     </div>
   );
 }
 
-function Empty({ query, page, signedIn }: { query: string; page: number; signedIn: boolean }) {
+function Empty({ query, page }: { query: string; page: number }) {
   if (page > 1) {
     return (
       <p className="text-lg text-muted">
@@ -110,8 +109,8 @@ function Empty({ query, page, signedIn }: { query: string; page: number; signedI
         <p className="mt-3 text-muted">
           Nothing has been submitted yet. Add a machinima you made or love, and it will appear right away.
         </p>
-        <Link href={signedIn ? "/submit" : "/signup?next=/submit"} className="btn btn-main mt-6">
-          {signedIn ? "Submit a project" : "Sign up to submit"}
+        <Link href="/submit" className="btn btn-main mt-6">
+          Submit a project
         </Link>
       </div>
     </div>

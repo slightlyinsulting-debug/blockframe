@@ -11,7 +11,7 @@ export function AdminTabs() {
       tabs={[
         { href: "/admin", text: "Projects", current: pathname === "/admin" },
         { href: "/admin/merge", text: "Merge duplicates", current: pathname === "/admin/merge" },
-        { href: "/admin/users", text: "Accounts", current: pathname === "/admin/users" },
+        { href: "/admin/users", text: "Visitors", current: pathname === "/admin/users" },
       ]}
     />
   );

@@ -1,3 +1,4 @@
+/** Whoever is using the site: an anonymous visitor who has submitted or rated, or the admin. */
 export type Viewer = { id: string; username: string; role: "member" | "admin"; suspended: boolean };
 
 export type ProjectCard = {
@@ -19,15 +20,15 @@ export type Project = ProjectCard & {
 
 export type Page<T> = { items: T[]; total: number };
 
-export type AdminUser = {
+export type Visitor = {
   id: string;
-  username: string;
-  email: string;
-  role: Viewer["role"];
-  suspended: boolean;
-  created_at: string;
+  name: string;
+  blocked: boolean;
+  first_seen: string;
   project_count: number;
   rating_count: number;
+  /** How many other visitors came from the same internet connection. */
+  same_network: number;
   total: number;
 };
 

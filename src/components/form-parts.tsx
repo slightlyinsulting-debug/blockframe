@@ -43,7 +43,7 @@ export function FormError({ children }: { children?: ReactNode }) {
   );
 }
 
-/** The narrow layout shared by the log in, sign up and password pages. */
+/** The narrow layout shared by the log in and password pages. */
 export function FormPage({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-md px-4 py-10 md:py-16">
