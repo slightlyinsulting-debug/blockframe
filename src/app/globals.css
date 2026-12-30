@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/standard.css";
+
+/* Blockframe's colors and type. Change a value here and the whole site follows. */
+@theme {
+  --color-stage: #15111c;
+  --color-panel: #1f1929;
+  --color-raised: #2a2237;
+  --color-line: #3a304b;
+  --color-ink: #f3eff8;
+  --color-muted: #b3a9c4;
+  --color-lilac: #b794ff;
+  --color-lilac-bright: #cdb5ff;
+  --color-danger: #ff9aa2;
+
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-stage);
+  }
+  body {
+    background: var(--color-stage);
+    color: var(--color-ink);
+    line-height: 1.55;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-lilac-bright);
+    outline-offset: 3px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--color-lilac);
+    color: var(--color-stage);
+  }
+}
+
+/* Condensed like the credits at the foot of a movie poster. */
+@utility billing {
+  font-stretch: 66%;
+  font-weight: 750;
+  line-height: 0.95;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+@utility page {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (min-width: 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+@utility btn-main {
+  background: var(--color-lilac);
+  color: var(--color-stage);
+  &:hover:not(:disabled) {
+    background: var(--color-lilac-bright);
+  }
+}
+
+@utility btn-quiet {
+  background: var(--color-raised);
+  color: var(--color-ink);
+  &:hover:not(:disabled) {
+    background: var(--color-line);
+  }
+}
+
+@utility btn-danger {
+  background: var(--color-danger);
+  color: var(--color-stage);
+}
+
+@utility link {
+  color: var(--color-lilac-bright);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+  &:hover {
+    color: var(--color-ink);
+  }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--color-panel);
+  border: 1px solid #756888;
+  /* 16px or larger stops phones from zooming in on the field. */
+  font-size: 1rem;
+  &::placeholder {
+    color: var(--color-muted);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+}
+
+dialog::backdrop {
+  background: rgb(10 7 15 / 0.75);
+}
